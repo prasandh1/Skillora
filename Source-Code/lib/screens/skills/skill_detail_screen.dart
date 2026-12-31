@@ -5,6 +5,7 @@ import '../../constants/app_constants.dart';
 import '../../models/skill.dart';
 import '../../utils/date_formatter.dart';
 import '../../widgets/category_chip.dart';
+import '../../widgets/confirm_dialog.dart';
 
 class SkillDetailScreen extends StatelessWidget {
   const SkillDetailScreen({
@@ -43,7 +44,19 @@ class SkillDetailScreen extends StatelessWidget {
             ),
           if (isOwner && onDelete != null)
             IconButton(
-              onPressed: onDelete,
+              onPressed: () async {
+                final confirmed = await ConfirmDialog.show(
+                  context,
+                  title: 'Delete skill?',
+                  message:
+                      'Are you sure you want to permanently remove "${skill.name}" from the community directory?',
+                  confirmLabel: 'Delete',
+                  isDestructive: true,
+                );
+                if (confirmed) {
+                  onDelete!();
+                }
+              },
               icon: const Icon(Icons.delete_outline_rounded, color: AppColors.error),
               tooltip: 'Delete skill',
             ),

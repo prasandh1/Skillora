@@ -164,6 +164,20 @@ class SkillProvider extends ChangeNotifier {
     }
   }
 
+  Future<String?> deleteSkill(Skill skill, {required String currentUserId}) async {
+    if (!skill.isOwnedBy(currentUserId)) {
+      return 'You can only delete skills that you created.';
+    }
+    try {
+      await _skillService.deleteSkill(skill.id);
+      _skills = _skills.where((item) => item.id != skill.id).toList();
+      notifyListeners();
+      return null;
+    } catch (error) {
+      return error.toString();
+    }
+  }
+
   @override
   void dispose() {
     _subscription?.cancel();
