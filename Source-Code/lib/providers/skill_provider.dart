@@ -14,13 +14,40 @@ class SkillProvider extends ChangeNotifier {
   List<Skill> _skills = [];
   bool _isLoading = false;
   String? _errorMessage;
+  String _searchQuery = '';
 
   List<Skill> get skills => List.unmodifiable(_skills);
   bool get isLoading => _isLoading;
   String? get errorMessage => _errorMessage;
+  String get searchQuery => _searchQuery;
+
+  List<Skill> get filteredSkills {
+    final query = _searchQuery.trim().toLowerCase();
+    if (query.isEmpty) return List.unmodifiable(_skills);
+    return _skills.where((skill) {
+      return skill.name.toLowerCase().contains(query) ||
+          skill.category.toLowerCase().contains(query) ||
+          skill.providerName.toLowerCase().contains(query) ||
+          skill.location.toLowerCase().contains(query) ||
+          skill.description.toLowerCase().contains(query);
+    }).toList(growable: false);
+  }
 
   int get totalSkills => _skills.length;
-  int get uniqueProvidersCount => _skills.map((s) => s.providerId).where((id) => id.isNotEmpty).toSet().length;
+  int get uniqueProvidersCount =>
+      _skills.map((s) => s.providerId).where((id) => id.isNotEmpty).toSet().length;
+
+  void setSearchQuery(String query) {
+    if (_searchQuery == query) return;
+    _searchQuery = query;
+    notifyListeners();
+  }
+
+  void clearSearch() {
+    if (_searchQuery.isEmpty) return;
+    _searchQuery = '';
+    notifyListeners();
+  }
 
   void startListening() {
     _subscription?.cancel();

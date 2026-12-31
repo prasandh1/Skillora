@@ -13,6 +13,8 @@ class ExploreSkillsScreen extends StatelessWidget {
     required this.currentUserId,
     required this.isLoading,
     this.errorMessage,
+    required this.searchQuery,
+    required this.onSearchChanged,
     required this.onSkillTap,
     required this.onAddSkill,
     this.onRefresh,
@@ -22,29 +24,35 @@ class ExploreSkillsScreen extends StatelessWidget {
   final String? currentUserId;
   final bool isLoading;
   final String? errorMessage;
+  final String searchQuery;
+  final ValueChanged<String> onSearchChanged;
   final ValueChanged<Skill> onSkillTap;
   final VoidCallback onAddSkill;
   final Future<void> Function()? onRefresh;
 
   @override
   Widget build(BuildContext context) {
-    Widget body;
+    Widget listContent;
     if (isLoading && skills.isEmpty) {
-      body = const LoadingIndicator(message: 'Loading community skills...');
+      listContent = const LoadingIndicator(message: 'Loading community skills...');
     } else if (skills.isEmpty) {
-      body = EmptyStateView(
-        icon: Icons.explore_off_outlined,
-        title: 'No skills listed yet',
-        message: 'Be the first neighbour to share a skill in the directory.',
-        actionLabel: 'Add Skill',
-        onAction: onAddSkill,
+      listContent = EmptyStateView(
+        icon: searchQuery.trim().isNotEmpty
+            ? Icons.search_off_rounded
+            : Icons.explore_off_outlined,
+        title: searchQuery.trim().isNotEmpty ? 'No matching skills' : 'No skills listed yet',
+        message: searchQuery.trim().isNotEmpty
+            ? 'Try searching by a different skill name, category, provider, or area.'
+            : 'Be the first neighbour to share a skill in the directory.',
+        actionLabel: searchQuery.trim().isNotEmpty ? 'Clear search' : 'Add Skill',
+        onAction: searchQuery.trim().isNotEmpty ? () => onSearchChanged('') : onAddSkill,
       );
     } else {
       final list = ListView.separated(
         physics: const AlwaysScrollableScrollPhysics(),
         padding: const EdgeInsets.fromLTRB(
           AppConstants.pagePadding,
-          12,
+          4,
           AppConstants.pagePadding,
           28,
         ),
@@ -59,12 +67,42 @@ class ExploreSkillsScreen extends StatelessWidget {
           );
         },
       );
-      body = onRefresh != null ? RefreshIndicator(onRefresh: onRefresh!, child: list) : list;
+      listContent =
+          onRefresh != null ? RefreshIndicator(onRefresh: onRefresh!, child: list) : list;
     }
 
     return Scaffold(
       appBar: AppBar(title: const Text('Explore Skills')),
-      body: SafeArea(child: body),
+      body: SafeArea(
+        child: Column(
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(
+                AppConstants.pagePadding,
+                4,
+                AppConstants.pagePadding,
+                10,
+              ),
+              child: TextField(
+                onChanged: onSearchChanged,
+                textInputAction: TextInputAction.search,
+                decoration: InputDecoration(
+                  hintText: 'Search skill, category, provider, or area...',
+                  prefixIcon: const Icon(Icons.search_rounded),
+                  suffixIcon: searchQuery.isNotEmpty
+                      ? IconButton(
+                          onPressed: () => onSearchChanged(''),
+                          icon: const Icon(Icons.clear_rounded),
+                          tooltip: 'Clear search',
+                        )
+                      : null,
+                ),
+              ),
+            ),
+            Expanded(child: listContent),
+          ],
+        ),
+      ),
     );
   }
 }
