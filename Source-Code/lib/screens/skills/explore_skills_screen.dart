@@ -1,7 +1,10 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../constants/app_colors.dart';
 import '../../constants/app_constants.dart';
+import '../../constants/skill_categories.dart';
 import '../../models/skill.dart';
+import '../../widgets/category_chip.dart';
 import '../../widgets/empty_state_view.dart';
 import '../../widgets/loading_indicator.dart';
 import '../../widgets/skill_card.dart';
@@ -14,7 +17,15 @@ class ExploreSkillsScreen extends StatelessWidget {
     required this.isLoading,
     this.errorMessage,
     required this.searchQuery,
+    required this.selectedCategory,
+    required this.selectedAvailability,
+    required this.locationFilter,
+    required this.availableLocations,
     required this.onSearchChanged,
+    required this.onCategoryChanged,
+    required this.onAvailabilityChanged,
+    required this.onLocationChanged,
+    required this.onClearFilters,
     required this.onSkillTap,
     required this.onAddSkill,
     this.onRefresh,
@@ -25,27 +36,127 @@ class ExploreSkillsScreen extends StatelessWidget {
   final bool isLoading;
   final String? errorMessage;
   final String searchQuery;
+  final String selectedCategory;
+  final String selectedAvailability;
+  final String locationFilter;
+  final List<String> availableLocations;
   final ValueChanged<String> onSearchChanged;
+  final ValueChanged<String> onCategoryChanged;
+  final ValueChanged<String> onAvailabilityChanged;
+  final ValueChanged<String> onLocationChanged;
+  final VoidCallback onClearFilters;
   final ValueChanged<Skill> onSkillTap;
   final VoidCallback onAddSkill;
   final Future<void> Function()? onRefresh;
 
+  bool get _hasActiveFilters =>
+      searchQuery.trim().isNotEmpty ||
+      selectedCategory != 'All' ||
+      selectedAvailability != 'All' ||
+      locationFilter.trim().isNotEmpty;
+
+  void _showFilterSheet(BuildContext context) {
+    showModalBottomSheet<void>(
+      context: context,
+      showDragHandle: true,
+      isScrollControlled: true,
+      builder: (sheetContext) {
+        return SafeArea(
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(20, 4, 20, 24),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    Text(
+                      'Filter Skills',
+                      style: Theme.of(sheetContext).textTheme.titleLarge?.copyWith(
+                            fontWeight: FontWeight.w700,
+                          ),
+                    ),
+                    const Spacer(),
+                    TextButton(
+                      onPressed: () {
+                        onClearFilters();
+                        Navigator.of(sheetContext).pop();
+                      },
+                      child: const Text('Reset'),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 12),
+                Text(
+                  'Availability',
+                  style: Theme.of(sheetContext).textTheme.titleSmall?.copyWith(
+                        fontWeight: FontWeight.w700,
+                      ),
+                ),
+                const SizedBox(height: 8),
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: ['All', ...AppConstants.availabilityOptions].map((option) {
+                    return ChoiceChip(
+                      label: Text(option),
+                      selected: selectedAvailability == option,
+                      onSelected: (_) {
+                        onAvailabilityChanged(option);
+                        Navigator.of(sheetContext).pop();
+                      },
+                    );
+                  }).toList(),
+                ),
+                if (availableLocations.isNotEmpty) ...[
+                  const SizedBox(height: 18),
+                  Text(
+                    'Neighbourhood / Area',
+                    style: Theme.of(sheetContext).textTheme.titleSmall?.copyWith(
+                          fontWeight: FontWeight.w700,
+                        ),
+                  ),
+                  const SizedBox(height: 8),
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 8,
+                    children: ['', ...availableLocations].map((location) {
+                      final label = location.isEmpty ? 'All areas' : location;
+                      return ChoiceChip(
+                        label: Text(label),
+                        selected: locationFilter == location,
+                        onSelected: (_) {
+                          onLocationChanged(location);
+                          Navigator.of(sheetContext).pop();
+                        },
+                      );
+                    }).toList(),
+                  ),
+                ],
+              ],
+            ),
+          ),
+        );
+      },
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
+    final categoryItems = ['All', ...SkillCategories.names];
+
     Widget listContent;
     if (isLoading && skills.isEmpty) {
       listContent = const LoadingIndicator(message: 'Loading community skills...');
     } else if (skills.isEmpty) {
       listContent = EmptyStateView(
-        icon: searchQuery.trim().isNotEmpty
-            ? Icons.search_off_rounded
-            : Icons.explore_off_outlined,
-        title: searchQuery.trim().isNotEmpty ? 'No matching skills' : 'No skills listed yet',
-        message: searchQuery.trim().isNotEmpty
-            ? 'Try searching by a different skill name, category, provider, or area.'
+        icon: _hasActiveFilters ? Icons.filter_list_off_rounded : Icons.explore_off_outlined,
+        title: _hasActiveFilters ? 'No matching skills' : 'No skills listed yet',
+        message: _hasActiveFilters
+            ? 'Adjust your search or filters to see more community skills.'
             : 'Be the first neighbour to share a skill in the directory.',
-        actionLabel: searchQuery.trim().isNotEmpty ? 'Clear search' : 'Add Skill',
-        onAction: searchQuery.trim().isNotEmpty ? () => onSearchChanged('') : onAddSkill,
+        actionLabel: _hasActiveFilters ? 'Clear filters' : 'Add Skill',
+        onAction: _hasActiveFilters ? onClearFilters : onAddSkill,
       );
     } else {
       final list = ListView.separated(
@@ -72,7 +183,20 @@ class ExploreSkillsScreen extends StatelessWidget {
     }
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Explore Skills')),
+      appBar: AppBar(
+        title: const Text('Explore Skills'),
+        actions: [
+          IconButton(
+            onPressed: () => _showFilterSheet(context),
+            icon: Badge(
+              isLabelVisible: selectedAvailability != 'All' || locationFilter.trim().isNotEmpty,
+              backgroundColor: AppColors.primary,
+              child: const Icon(Icons.tune_rounded),
+            ),
+            tooltip: 'Filter skills',
+          ),
+        ],
+      ),
       body: SafeArea(
         child: Column(
           children: [
@@ -99,6 +223,24 @@ class ExploreSkillsScreen extends StatelessWidget {
                 ),
               ),
             ),
+            SizedBox(
+              height: 44,
+              child: ListView.separated(
+                padding: const EdgeInsets.symmetric(horizontal: AppConstants.pagePadding),
+                scrollDirection: Axis.horizontal,
+                itemCount: categoryItems.length,
+                separatorBuilder: (_, _) => const SizedBox(width: 8),
+                itemBuilder: (context, index) {
+                  final name = categoryItems[index];
+                  return CategoryFilterChip(
+                    label: name,
+                    selected: selectedCategory == name,
+                    onSelected: (_) => onCategoryChanged(name),
+                  );
+                },
+              ),
+            ),
+            const SizedBox(height: 8),
             Expanded(child: listContent),
           ],
         ),
