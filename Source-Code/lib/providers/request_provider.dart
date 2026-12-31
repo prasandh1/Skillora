@@ -1,0 +1,115 @@
+import 'dart:async';
+
+import 'package:material_ui/material_ui.dart';
+
+import '../models/community_request.dart';
+import '../services/request_service.dart';
+
+class RequestProvider extends ChangeNotifier {
+  RequestProvider({RequestService? requestService})
+      : _requestService = requestService ?? RequestService();
+
+  final RequestService _requestService;
+  StreamSubscription<List<CommunityRequest>>? _subscription;
+
+  List<CommunityRequest> _requests = [];
+  bool _isLoading = false;
+  String? _errorMessage;
+
+  List<CommunityRequest> get requests => List.unmodifiable(_requests);
+  bool get isLoading => _isLoading;
+  String? get errorMessage => _errorMessage;
+
+  int get openRequestsCount =>
+      _requests.where((r) => r.status != RequestStatus.completed).length;
+
+  int get completedRequestsCount =>
+      _requests.where((r) => r.status == RequestStatus.completed).length;
+
+  List<CommunityRequest> requestsByUser(String? uid) {
+    if (uid == null || uid.isEmpty) return const [];
+    return _requests.where((r) => r.authorId == uid).toList(growable: false);
+  }
+
+  void startListening() {
+    _subscription?.cancel();
+    _isLoading = true;
+    _errorMessage = null;
+    notifyListeners();
+
+    _subscription = _requestService.watchRequests().listen(
+      (items) {
+        _requests = items;
+        _isLoading = false;
+        _errorMessage = null;
+        notifyListeners();
+      },
+      onError: (Object error) {
+        _isLoading = false;
+        _errorMessage = error.toString();
+        notifyListeners();
+      },
+    );
+  }
+
+  Future<void> refresh() async {
+    _isLoading = true;
+    _errorMessage = null;
+    notifyListeners();
+    try {
+      _requests = await _requestService.fetchRequests();
+    } catch (error) {
+      _errorMessage = error.toString();
+    } finally {
+      _isLoading = false;
+      notifyListeners();
+    }
+  }
+
+  Future<String?> addRequest(CommunityRequest request) async {
+    try {
+      final created = await _requestService.createRequest(request);
+      if (!_requests.any((r) => r.id == created.id)) {
+        _requests = [created, ..._requests];
+        notifyListeners();
+      }
+      return null;
+    } catch (error) {
+      return error.toString();
+    }
+  }
+
+  Future<String?> updateRequest(CommunityRequest request, {required String currentUserId}) async {
+    if (!request.isOwnedBy(currentUserId)) {
+      return 'You can only edit requests that you created.';
+    }
+    try {
+      await _requestService.updateRequest(request);
+      _requests = _requests.map((item) => item.id == request.id ? request : item).toList();
+      notifyListeners();
+      return null;
+    } catch (error) {
+      return error.toString();
+    }
+  }
+
+  Future<String?> deleteRequest(CommunityRequest request, {required String currentUserId}) async {
+    if (!request.isOwnedBy(currentUserId)) {
+      return 'You can only delete requests that you created.';
+    }
+    try {
+      await _requestService.deleteRequest(request.id);
+      _requests = _requests.where((item) => item.id != request.id).toList();
+      notifyListeners();
+      return null;
+    } catch (error) {
+      return error.toString();
+    }
+  }
+
+  @override
+  void dispose() {
+    _subscription?.cancel();
+    super.dispose();
+  }
+}
