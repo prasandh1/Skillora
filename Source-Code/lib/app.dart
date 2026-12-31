@@ -7,6 +7,7 @@ import 'models/skill.dart';
 import 'models/user_profile.dart';
 import 'providers/auth_provider.dart';
 import 'providers/request_provider.dart';
+import 'providers/settings_provider.dart';
 import 'providers/skill_provider.dart';
 import 'routes/app_router.dart';
 import 'routes/app_routes.dart';
@@ -19,6 +20,7 @@ import 'screens/profile/edit_profile_screen.dart';
 import 'screens/profile/profile_screen.dart';
 import 'screens/requests/create_request_screen.dart';
 import 'screens/requests/requests_screen.dart';
+import 'screens/settings/settings_screen.dart';
 import 'screens/skills/add_edit_skill_screen.dart';
 import 'screens/skills/explore_skills_screen.dart';
 import 'screens/skills/skill_detail_screen.dart';
@@ -35,6 +37,7 @@ class SkilloraApp extends StatefulWidget {
     required this.authProvider,
     required this.skillProvider,
     required this.requestProvider,
+    this.settingsProvider,
     this.userService,
     this.contactService,
     this.themeMode = ThemeMode.system,
@@ -46,6 +49,7 @@ class SkilloraApp extends StatefulWidget {
   final AuthProvider authProvider;
   final SkillProvider skillProvider;
   final RequestProvider requestProvider;
+  final SettingsProvider? settingsProvider;
   final UserService? userService;
   final ContactService? contactService;
   final ThemeMode themeMode;
@@ -73,6 +77,7 @@ class _SkilloraAppState extends State<SkilloraApp> {
     widget.authProvider.addListener(_onAuthChanged);
     widget.skillProvider.addListener(_rebuild);
     widget.requestProvider.addListener(_rebuild);
+    widget.settingsProvider?.addListener(_rebuild);
     _onAuthChanged();
   }
 
@@ -207,6 +212,7 @@ class _SkilloraAppState extends State<SkilloraApp> {
     widget.authProvider.removeListener(_onAuthChanged);
     widget.skillProvider.removeListener(_rebuild);
     widget.requestProvider.removeListener(_rebuild);
+    widget.settingsProvider?.removeListener(_rebuild);
     super.dispose();
   }
 
@@ -327,6 +333,13 @@ class _SkilloraAppState extends State<SkilloraApp> {
             },
           );
         },
+        AppRoutes.settings: (_) => SettingsScreen(
+              profile: _profile,
+              themeMode: widget.settingsProvider?.themeMode ?? widget.themeMode,
+              onThemeModeChanged: (mode) => widget.settingsProvider?.setThemeMode(mode),
+              onEditProfile: () => _navigatorKey.currentState?.pushNamed(AppRoutes.editProfile),
+              onSignOut: _handleSignOut,
+            ),
       },
     );
   }
@@ -437,7 +450,7 @@ class _SkilloraAppState extends State<SkilloraApp> {
       debugShowCheckedModeBanner: false,
       theme: widget.lightTheme,
       darkTheme: widget.darkTheme,
-      themeMode: widget.themeMode,
+      themeMode: widget.settingsProvider?.themeMode ?? widget.themeMode,
       initialRoute: AppRouter.initialRoute,
       onGenerateRoute: router.onGenerateRoute,
     );
