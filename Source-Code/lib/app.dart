@@ -263,7 +263,13 @@ class _SkilloraAppState extends State<SkilloraApp> {
             ),
         AppRoutes.mainShell: (_) => _buildMainShell(),
         AppRoutes.skillDetail: (settings) {
-          final skill = settings.arguments as Skill;
+          final args = settings.arguments;
+          if (args is! Skill) {
+            return const Scaffold(
+              body: Center(child: Text('Skill details unavailable.')),
+            );
+          }
+          final skill = args;
           final currentUserId = widget.authProvider.user?.uid;
           return SkillDetailScreen(
             skill: skill,

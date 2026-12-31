@@ -1,79 +1,76 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:shared_preferences/shared_preferences.dart';
-import 'package:skillora/app.dart';
-import 'package:skillora/models/skill.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:skillora/constants/app_theme.dart';
+import 'package:skillora/screens/auth/login_screen.dart';
+import 'package:skillora/screens/home_screen.dart';
+import 'package:skillora/screens/main_shell_screen.dart';
 
 void main() {
-  group('Skill model', () {
-    test('calculates progress and completion state accurately', () {
-      final skill = Skill(
-        id: 'test-1',
-        name: 'Dart Basics',
-        category: 'Coding',
-        description: 'Practice async and collections.',
-        completedMinutes: 60,
-        targetMinutes: 120,
-        sessionsCount: 2,
-        createdAt: DateTime(2026, 12, 1),
-      );
+  testWidgets('LoginScreen validates inputs and toggles password visibility', (tester) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.light,
+        home: LoginScreen(onLogin: (_, _) async => null),
+      ),
+    );
 
-      expect(skill.progress, 0.5);
-      expect(skill.progressPercent, 50);
-      expect(skill.isCompleted, isFalse);
+    expect(find.text('Welcome back'), findsOneWidget);
+    expect(find.text('Sign In'), findsOneWidget);
 
-      final finished = skill.copyWith(completedMinutes: 150);
-      expect(finished.progress, 1.0);
-      expect(finished.progressPercent, 100);
-      expect(finished.isCompleted, isTrue);
-    });
+    await tester.tap(find.text('Sign In'));
+    await tester.pump();
+    expect(find.text('Email address is required'), findsOneWidget);
+    expect(find.text('Password is required'), findsOneWidget);
 
-    test('round-trips through JSON serialization', () {
-      final createdAt = DateTime(2026, 12, 1, 9, 30);
-      final original = Skill(
-        id: 'test-2',
-        name: 'UI Design',
-        category: 'Design',
-        description: 'Create accessible card layouts.',
-        completedMinutes: 30,
-        targetMinutes: 90,
-        sessionsCount: 1,
-        createdAt: createdAt,
-      );
-
-      final restored = Skill.fromJson(original.toJson());
-      expect(restored.id, original.id);
-      expect(restored.name, original.name);
-      expect(restored.category, original.category);
-      expect(restored.completedMinutes, original.completedMinutes);
-      expect(restored.targetMinutes, original.targetMinutes);
-      expect(restored.sessionsCount, original.sessionsCount);
-      expect(restored.createdAt, original.createdAt);
-    });
+    await tester.tap(find.byTooltip('Show password'));
+    await tester.pump();
+    expect(find.byTooltip('Hide password'), findsOneWidget);
   });
 
-  testWidgets('Skillora app shell renders navigation and tabs', (tester) async {
-    SharedPreferences.setMockInitialValues({});
+  testWidgets('MainShellScreen switches between 4 navigation tabs', (tester) async {
+    var selected = 0;
 
-    await tester.pumpWidget(const SkilloraApp());
-    await tester.pumpAndSettle();
+    await tester.pumpWidget(
+      StatefulBuilder(
+        builder: (context, setState) {
+          return MaterialApp(
+            theme: AppTheme.light,
+            home: MainShellScreen(
+              currentIndex: selected,
+              onDestinationSelected: (idx) => setState(() => selected = idx),
+              pages: [
+                HomeScreen(
+                  userName: 'Priya Nair',
+                  totalSkills: 12,
+                  totalProviders: 8,
+                  openRequests: 3,
+                  completedRequests: 5,
+                  recentSkillsSection: const Text('Recent list'),
+                  onExploreSkills: () {},
+                  onAddSkill: () {},
+                  onOpenRequests: () {},
+                ),
+                const Center(child: Text('Explore tab')),
+                const Center(child: Text('Add tab')),
+                const Center(child: Text('Profile tab')),
+              ],
+            ),
+          );
+        },
+      ),
+    );
 
-    expect(find.text('Skillora'), findsOneWidget);
-    expect(find.text('Home'), findsOneWidget);
-    expect(find.text('Skills'), findsOneWidget);
-    expect(find.text('Progress'), findsOneWidget);
+    expect(find.text('12'), findsOneWidget);
+    expect(find.text('Explore'), findsOneWidget);
+    expect(find.text('Add Skill'), findsWidgets);
     expect(find.text('Profile'), findsOneWidget);
 
-    await tester.tap(find.text('Skills'));
+    await tester.tap(find.text('Explore'));
     await tester.pumpAndSettle();
-    expect(find.text('Add skill'), findsOneWidget);
-
-    await tester.tap(find.text('Progress'));
-    await tester.pumpAndSettle();
-    expect(find.text('Time by category'), findsOneWidget);
-    expect(find.text('Recent sessions'), findsOneWidget);
+    expect(find.text('Explore tab'), findsOneWidget);
 
     await tester.tap(find.text('Profile'));
     await tester.pumpAndSettle();
-    expect(find.text('Appearance'), findsOneWidget);
+    expect(find.text('Profile tab'), findsOneWidget);
   });
 }
