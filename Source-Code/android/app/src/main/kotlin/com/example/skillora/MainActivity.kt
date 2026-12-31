@@ -1,4 +1,4 @@
-package com.example.rainwater_calculator
+package com.example.skillora
 
 import io.flutter.embedding.android.FlutterActivity
 
