@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../models/community_request.dart';
 import '../services/request_service.dart';
+import '../utils/app_error.dart';
 
 class RequestProvider extends ChangeNotifier {
   RequestProvider({RequestService? requestService})
@@ -58,7 +59,7 @@ class RequestProvider extends ChangeNotifier {
       },
       onError: (Object error) {
         _isLoading = false;
-        _errorMessage = error.toString();
+        _errorMessage = AppError.toUserMessage(error);
         notifyListeners();
       },
     );
@@ -71,7 +72,7 @@ class RequestProvider extends ChangeNotifier {
     try {
       _requests = await _requestService.fetchRequests();
     } catch (error) {
-      _errorMessage = error.toString();
+      _errorMessage = AppError.toUserMessage(error);
     } finally {
       _isLoading = false;
       notifyListeners();
@@ -87,7 +88,7 @@ class RequestProvider extends ChangeNotifier {
       }
       return null;
     } catch (error) {
-      return error.toString();
+      return AppError.toUserMessage(error);
     }
   }
 
@@ -101,7 +102,7 @@ class RequestProvider extends ChangeNotifier {
       notifyListeners();
       return null;
     } catch (error) {
-      return error.toString();
+      return AppError.toUserMessage(error);
     }
   }
 
@@ -122,7 +123,7 @@ class RequestProvider extends ChangeNotifier {
       notifyListeners();
       return null;
     } catch (error) {
-      return error.toString();
+      return AppError.toUserMessage(error);
     }
   }
 
@@ -136,7 +137,7 @@ class RequestProvider extends ChangeNotifier {
       notifyListeners();
       return null;
     } catch (error) {
-      return error.toString();
+      return AppError.toUserMessage(error);
     }
   }
 

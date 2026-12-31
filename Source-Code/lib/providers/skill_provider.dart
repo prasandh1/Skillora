@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../models/skill.dart';
 import '../services/skill_service.dart';
+import '../utils/app_error.dart';
 
 class SkillProvider extends ChangeNotifier {
   SkillProvider({SkillService? skillService}) : _skillService = skillService ?? SkillService();
@@ -117,7 +118,7 @@ class SkillProvider extends ChangeNotifier {
       },
       onError: (Object error) {
         _isLoading = false;
-        _errorMessage = error.toString();
+        _errorMessage = AppError.toUserMessage(error);
         notifyListeners();
       },
     );
@@ -130,7 +131,7 @@ class SkillProvider extends ChangeNotifier {
     try {
       _skills = await _skillService.fetchSkills();
     } catch (error) {
-      _errorMessage = error.toString();
+      _errorMessage = AppError.toUserMessage(error);
     } finally {
       _isLoading = false;
       notifyListeners();
@@ -146,7 +147,7 @@ class SkillProvider extends ChangeNotifier {
       }
       return null;
     } catch (error) {
-      return error.toString();
+      return AppError.toUserMessage(error);
     }
   }
 
@@ -160,7 +161,7 @@ class SkillProvider extends ChangeNotifier {
       notifyListeners();
       return null;
     } catch (error) {
-      return error.toString();
+      return AppError.toUserMessage(error);
     }
   }
 
@@ -174,7 +175,7 @@ class SkillProvider extends ChangeNotifier {
       notifyListeners();
       return null;
     } catch (error) {
-      return error.toString();
+      return AppError.toUserMessage(error);
     }
   }
 

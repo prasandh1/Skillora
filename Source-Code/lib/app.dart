@@ -28,6 +28,7 @@ import 'screens/splash_screen.dart';
 import 'services/contact_service.dart';
 import 'services/firebase_bootstrap.dart';
 import 'services/user_service.dart';
+import 'utils/app_error.dart';
 import 'widgets/empty_state_view.dart';
 import 'widgets/skill_card.dart';
 
@@ -159,13 +160,10 @@ class _SkilloraAppState extends State<SkilloraApp> {
   }
 
   void _openSkillDetail(Skill skill) {
-    final currentUserId = widget.authProvider.user?.uid;
-    final isOwner = skill.isOwnedBy(currentUserId);
     _navigatorKey.currentState?.pushNamed(
       AppRoutes.skillDetail,
       arguments: skill,
     );
-    assert(isOwner || !isOwner);
   }
 
   void _openEditSkill(Skill skill) {
@@ -286,6 +284,7 @@ class _SkilloraAppState extends State<SkilloraApp> {
               requests: widget.requestProvider.requests,
               currentUserId: widget.authProvider.user?.uid,
               isLoading: widget.requestProvider.isLoading,
+              errorMessage: widget.requestProvider.errorMessage,
               onRefresh: widget.requestProvider.refresh,
               onCreateRequest: () =>
                   _navigatorKey.currentState?.pushNamed(AppRoutes.createRequest),
@@ -328,7 +327,7 @@ class _SkilloraAppState extends State<SkilloraApp> {
                 if (mounted) setState(() => _profile = updated);
                 return null;
               } catch (error) {
-                return error.toString();
+                return AppError.toUserMessage(error);
               }
             },
           );

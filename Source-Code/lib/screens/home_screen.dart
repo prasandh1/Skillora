@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../constants/app_colors.dart';
 import '../constants/app_constants.dart';
+import '../widgets/responsive_container.dart';
 import '../widgets/stat_card.dart';
 
 class HomeScreen extends StatelessWidget {
@@ -231,9 +232,11 @@ class HomeScreen extends StatelessWidget {
 
     return Scaffold(
       body: SafeArea(
-        child: onRefresh != null
-            ? RefreshIndicator(onRefresh: onRefresh!, child: content)
-            : content,
+        child: ResponsiveContainer(
+          child: onRefresh != null
+              ? RefreshIndicator(onRefresh: onRefresh!, child: content)
+              : content,
+        ),
       ),
     );
   }
