@@ -1,9 +1,12 @@
-import '../models/skill.dart';
-
 abstract final class AppConstants {
   static const String appName = 'Skillora';
-  static const String appTagline = 'Build lasting skills, one session at a time';
+  static const String appTagline = 'Your local community skill directory';
   static const String appVersion = '1.0.0';
+
+  // Firestore collections
+  static const String usersCollection = 'users';
+  static const String skillsCollection = 'skills';
+  static const String requestsCollection = 'requests';
 
   // Local storage keys
   static const String skillsStorageKey = 'skillora_skills_v1';
@@ -12,53 +15,28 @@ abstract final class AppConstants {
 
   // Layout tokens
   static const double pagePadding = 20;
-  static const double cardRadius = 20;
+  static const double sectionSpacing = 24;
+  static const double itemSpacing = 12;
+  static const double cardRadius = 18;
+  static const double buttonRadius = 14;
+  static const double inputRadius = 14;
   static const double heroRadius = 24;
+  static const double maxContentWidth = 720;
+
+  // Validation limits
+  static const int minPasswordLength = 6;
+  static const int maxNameLength = 60;
+  static const int maxTitleLength = 80;
+  static const int maxDescriptionLength = 600;
+  static const int maxLocationLength = 100;
+  static const int maxNoteLength = 240;
   static const int defaultPracticeMinutes = 25;
 
-  // Skill categories
-  static const List<String> categories = [
-    'Coding',
-    'Design',
-    'Communication',
-    'Languages',
-    'Productivity',
+  // Availability options
+  static const List<String> availabilityOptions = [
+    'Weekdays',
+    'Weekends',
+    'Evenings',
+    'Flexible',
   ];
-
-  // Starter skills seeded on first launch
-  static List<Skill> defaultSkills() {
-    final now = DateTime.now();
-    return [
-      Skill(
-        id: 'skill-flutter',
-        name: 'Flutter UI Craft',
-        category: 'Coding',
-        description: 'Build responsive Material 3 layouts and custom widgets.',
-        completedMinutes: 90,
-        targetMinutes: 180,
-        sessionsCount: 3,
-        createdAt: now.subtract(const Duration(days: 5)),
-      ),
-      Skill(
-        id: 'skill-design',
-        name: 'UI/UX Fundamentals',
-        category: 'Design',
-        description: 'Practice spacing, hierarchy, contrast, and typography.',
-        completedMinutes: 45,
-        targetMinutes: 120,
-        sessionsCount: 2,
-        createdAt: now.subtract(const Duration(days: 3)),
-      ),
-      Skill(
-        id: 'skill-speaking',
-        name: 'Technical Speaking',
-        category: 'Communication',
-        description: 'Present projects clearly with concise storytelling.',
-        completedMinutes: 30,
-        targetMinutes: 90,
-        sessionsCount: 1,
-        createdAt: now.subtract(const Duration(days: 1)),
-      ),
-    ];
-  }
 }
