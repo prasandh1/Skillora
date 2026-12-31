@@ -4,6 +4,7 @@ import '../../constants/app_constants.dart';
 import '../../models/community_request.dart';
 import '../../widgets/confirm_dialog.dart';
 import '../../widgets/empty_state_view.dart';
+import '../../widgets/error_state_view.dart';
 import '../../widgets/loading_indicator.dart';
 import '../../widgets/request_card.dart';
 
@@ -13,6 +14,7 @@ class RequestsScreen extends StatefulWidget {
     required this.requests,
     required this.currentUserId,
     required this.isLoading,
+    this.errorMessage,
     required this.onCreateRequest,
     required this.onStatusChanged,
     required this.onDeleteRequest,
@@ -22,6 +24,7 @@ class RequestsScreen extends StatefulWidget {
   final List<CommunityRequest> requests;
   final String? currentUserId;
   final bool isLoading;
+  final String? errorMessage;
   final VoidCallback onCreateRequest;
   final void Function(CommunityRequest request, RequestStatus status) onStatusChanged;
   final ValueChanged<CommunityRequest> onDeleteRequest;
@@ -46,6 +49,11 @@ class _RequestsScreenState extends State<RequestsScreen> {
     Widget content;
     if (widget.isLoading && widget.requests.isEmpty) {
       content = const LoadingIndicator(message: 'Loading community requests...');
+    } else if (widget.errorMessage != null && widget.requests.isEmpty) {
+      content = ErrorStateView(
+        message: widget.errorMessage!,
+        onRetry: widget.onRefresh != null ? () => widget.onRefresh!() : null,
+      );
     } else if (filtered.isEmpty) {
       content = EmptyStateView(
         icon: Icons.forum_outlined,

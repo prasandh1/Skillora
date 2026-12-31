@@ -6,6 +6,7 @@ import '../../constants/skill_categories.dart';
 import '../../models/skill.dart';
 import '../../widgets/category_chip.dart';
 import '../../widgets/empty_state_view.dart';
+import '../../widgets/error_state_view.dart';
 import '../../widgets/loading_indicator.dart';
 import '../../widgets/skill_card.dart';
 
@@ -148,6 +149,11 @@ class ExploreSkillsScreen extends StatelessWidget {
     Widget listContent;
     if (isLoading && skills.isEmpty) {
       listContent = const LoadingIndicator(message: 'Loading community skills...');
+    } else if (errorMessage != null && skills.isEmpty) {
+      listContent = ErrorStateView(
+        message: errorMessage!,
+        onRetry: onRefresh != null ? () => onRefresh!() : null,
+      );
     } else if (skills.isEmpty) {
       listContent = EmptyStateView(
         icon: _hasActiveFilters ? Icons.filter_list_off_rounded : Icons.explore_off_outlined,
