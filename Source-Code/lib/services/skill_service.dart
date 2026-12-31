@@ -3,6 +3,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import '../constants/app_constants.dart';
 import '../constants/app_strings.dart';
 import '../models/skill.dart';
+import '../utils/database_validator.dart';
 import 'firebase_bootstrap.dart';
 
 class SkillService {
@@ -40,6 +41,7 @@ class SkillService {
   }
 
   Future<Skill> createSkill(Skill skill) async {
+    DatabaseValidator.validateSkill(skill);
     final docRef = _skillsCollection.doc();
     final now = DateTime.now();
     final created = skill.copyWith(id: docRef.id, createdAt: now, updatedAt: now);
@@ -51,6 +53,7 @@ class SkillService {
     if (skill.id.isEmpty) {
       throw ArgumentError('Skill ID is required for updates.');
     }
+    DatabaseValidator.validateSkill(skill);
     final updated = skill.copyWith(updatedAt: DateTime.now());
     await _skillsCollection.doc(skill.id).update(updated.toMap());
   }

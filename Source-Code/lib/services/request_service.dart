@@ -3,6 +3,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import '../constants/app_constants.dart';
 import '../constants/app_strings.dart';
 import '../models/community_request.dart';
+import '../utils/database_validator.dart';
 import 'firebase_bootstrap.dart';
 
 class RequestService {
@@ -40,6 +41,7 @@ class RequestService {
   }
 
   Future<CommunityRequest> createRequest(CommunityRequest request) async {
+    DatabaseValidator.validateRequest(request);
     final docRef = _requestsCollection.doc();
     final now = DateTime.now();
     final created = request.copyWith(id: docRef.id, createdAt: now, updatedAt: now);
@@ -61,6 +63,7 @@ class RequestService {
     if (request.id.isEmpty) {
       throw ArgumentError('Request ID is required.');
     }
+    DatabaseValidator.validateRequest(request);
     final updated = request.copyWith(updatedAt: DateTime.now());
     await _requestsCollection.doc(request.id).update(updated.toMap());
   }

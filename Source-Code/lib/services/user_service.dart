@@ -3,6 +3,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import '../constants/app_constants.dart';
 import '../constants/app_strings.dart';
 import '../models/user_profile.dart';
+import '../utils/database_validator.dart';
 import 'firebase_bootstrap.dart';
 
 class UserService {
@@ -39,10 +40,12 @@ class UserService {
   }
 
   Future<void> createUserProfile(UserProfile profile) async {
+    DatabaseValidator.validateUserProfile(profile);
     await _usersCollection.doc(profile.uid).set(profile.toMap(), SetOptions(merge: true));
   }
 
   Future<void> updateUserProfile(UserProfile profile) async {
+    DatabaseValidator.validateUserProfile(profile);
     final updated = profile.copyWith(updatedAt: DateTime.now());
     await _usersCollection.doc(profile.uid).set(
       {
