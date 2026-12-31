@@ -20,6 +20,7 @@ class AddEditSkillScreen extends StatefulWidget {
     this.initialAllowPhone = true,
     this.initialAllowEmail = true,
     this.initialLocation = '',
+    this.existingSkill,
     required this.onSave,
     this.showBackButton = false,
   });
@@ -31,8 +32,11 @@ class AddEditSkillScreen extends StatefulWidget {
   final bool initialAllowPhone;
   final bool initialAllowEmail;
   final String initialLocation;
+  final Skill? existingSkill;
   final SaveSkillCallback onSave;
   final bool showBackButton;
+
+  bool get isEditing => existingSkill != null;
 
   @override
   State<AddEditSkillScreen> createState() => _AddEditSkillScreenState();
@@ -40,17 +44,27 @@ class AddEditSkillScreen extends StatefulWidget {
 
 class _AddEditSkillScreenState extends State<AddEditSkillScreen> {
   final _formKey = GlobalKey<FormState>();
-  final _nameController = TextEditingController();
-  final _descriptionController = TextEditingController();
-  final _experienceController = TextEditingController(text: '1');
+  late final TextEditingController _nameController = TextEditingController(
+    text: widget.existingSkill?.name ?? '',
+  );
+  late final TextEditingController _descriptionController = TextEditingController(
+    text: widget.existingSkill?.description ?? '',
+  );
+  late final TextEditingController _experienceController = TextEditingController(
+    text: (widget.existingSkill?.experienceYears ?? 1).toString(),
+  );
   late final TextEditingController _locationController = TextEditingController(
-    text: widget.initialLocation,
+    text: widget.existingSkill?.location ?? widget.initialLocation,
   );
 
-  String _selectedCategory = SkillCategories.names.first;
-  String _selectedAvailability = AppConstants.availabilityOptions.first;
-  late bool _allowPhoneContact = widget.initialAllowPhone;
-  late bool _allowEmailContact = widget.initialAllowEmail;
+  late String _selectedCategory =
+      widget.existingSkill?.category ?? SkillCategories.names.first;
+  late String _selectedAvailability =
+      widget.existingSkill?.availability ?? AppConstants.availabilityOptions.first;
+  late bool _allowPhoneContact =
+      widget.existingSkill?.allowPhoneContact ?? widget.initialAllowPhone;
+  late bool _allowEmailContact =
+      widget.existingSkill?.allowEmailContact ?? widget.initialAllowEmail;
   bool _isSubmitting = false;
   String? _errorMessage;
 
@@ -73,23 +87,36 @@ class _AddEditSkillScreenState extends State<AddEditSkillScreen> {
     });
 
     final now = DateTime.now();
-    final skill = Skill(
-      id: '',
-      name: _nameController.text.trim(),
-      category: _selectedCategory,
-      description: _descriptionController.text.trim(),
-      providerId: widget.providerId,
-      providerName: widget.providerName,
-      providerPhone: widget.providerPhone,
-      providerEmail: widget.providerEmail,
-      allowPhoneContact: _allowPhoneContact,
-      allowEmailContact: _allowEmailContact,
-      experienceYears: int.parse(_experienceController.text.trim()),
-      availability: _selectedAvailability,
-      location: _locationController.text.trim(),
-      createdAt: now,
-      updatedAt: now,
-    );
+    final base = widget.existingSkill;
+    final skill = base != null
+        ? base.copyWith(
+            name: _nameController.text.trim(),
+            category: _selectedCategory,
+            description: _descriptionController.text.trim(),
+            allowPhoneContact: _allowPhoneContact,
+            allowEmailContact: _allowEmailContact,
+            experienceYears: int.parse(_experienceController.text.trim()),
+            availability: _selectedAvailability,
+            location: _locationController.text.trim(),
+            updatedAt: now,
+          )
+        : Skill(
+            id: '',
+            name: _nameController.text.trim(),
+            category: _selectedCategory,
+            description: _descriptionController.text.trim(),
+            providerId: widget.providerId,
+            providerName: widget.providerName,
+            providerPhone: widget.providerPhone,
+            providerEmail: widget.providerEmail,
+            allowPhoneContact: _allowPhoneContact,
+            allowEmailContact: _allowEmailContact,
+            experienceYears: int.parse(_experienceController.text.trim()),
+            availability: _selectedAvailability,
+            location: _locationController.text.trim(),
+            createdAt: now,
+            updatedAt: now,
+          );
 
     final error = await widget.onSave(skill);
     if (!mounted) return;
@@ -100,10 +127,16 @@ class _AddEditSkillScreenState extends State<AddEditSkillScreen> {
 
     if (error == null) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Skill published to the community directory!')),
+        SnackBar(
+          content: Text(
+            widget.isEditing
+                ? 'Skill updated successfully.'
+                : 'Skill published to the community directory!',
+          ),
+        ),
       );
-      if (widget.showBackButton) {
-        Navigator.of(context).pop(true);
+      if (widget.isEditing || widget.showBackButton) {
+        Navigator.of(context).pop(skill);
       } else {
         _formKey.currentState?.reset();
         _nameController.clear();
@@ -119,8 +152,8 @@ class _AddEditSkillScreenState extends State<AddEditSkillScreen> {
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Add Skill'),
-        automaticallyImplyLeading: widget.showBackButton,
+        title: Text(widget.isEditing ? 'Edit Skill' : 'Add Skill'),
+        automaticallyImplyLeading: widget.isEditing || widget.showBackButton,
       ),
       body: SafeArea(
         child: SingleChildScrollView(
@@ -248,8 +281,8 @@ class _AddEditSkillScreenState extends State<AddEditSkillScreen> {
                 ),
                 const SizedBox(height: 22),
                 CustomButton(
-                  label: 'Publish Skill',
-                  icon: Icons.check_circle_outline_rounded,
+                  label: widget.isEditing ? 'Save Changes' : 'Publish Skill',
+                  icon: widget.isEditing ? Icons.save_outlined : Icons.check_circle_outline_rounded,
                   isLoading: _isSubmitting,
                   onPressed: _submit,
                 ),

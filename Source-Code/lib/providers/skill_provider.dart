@@ -150,6 +150,20 @@ class SkillProvider extends ChangeNotifier {
     }
   }
 
+  Future<String?> updateSkill(Skill skill, {required String currentUserId}) async {
+    if (!skill.isOwnedBy(currentUserId)) {
+      return 'You can only edit skills that you created.';
+    }
+    try {
+      await _skillService.updateSkill(skill);
+      _skills = _skills.map((item) => item.id == skill.id ? skill : item).toList();
+      notifyListeners();
+      return null;
+    } catch (error) {
+      return error.toString();
+    }
+  }
+
   @override
   void dispose() {
     _subscription?.cancel();
