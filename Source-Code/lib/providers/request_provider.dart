@@ -20,11 +20,23 @@ class RequestProvider extends ChangeNotifier {
   bool get isLoading => _isLoading;
   String? get errorMessage => _errorMessage;
 
+  int get pendingCount =>
+      _requests.where((r) => r.status == RequestStatus.pending).length;
+
+  int get inProgressCount =>
+      _requests.where((r) => r.status == RequestStatus.inProgress).length;
+
   int get openRequestsCount =>
       _requests.where((r) => r.status != RequestStatus.completed).length;
 
   int get completedRequestsCount =>
       _requests.where((r) => r.status == RequestStatus.completed).length;
+
+  Map<RequestStatus, int> get statusSummary => {
+        RequestStatus.pending: pendingCount,
+        RequestStatus.inProgress: inProgressCount,
+        RequestStatus.completed: completedRequestsCount,
+      };
 
   List<CommunityRequest> requestsByUser(String? uid) {
     if (uid == null || uid.isEmpty) return const [];
@@ -86,6 +98,27 @@ class RequestProvider extends ChangeNotifier {
     try {
       await _requestService.updateRequest(request);
       _requests = _requests.map((item) => item.id == request.id ? request : item).toList();
+      notifyListeners();
+      return null;
+    } catch (error) {
+      return error.toString();
+    }
+  }
+
+  Future<String?> updateStatus(
+    CommunityRequest request,
+    RequestStatus newStatus, {
+    required String currentUserId,
+  }) async {
+    if (!request.isOwnedBy(currentUserId)) {
+      return 'You can only update status for your own requests.';
+    }
+    if (request.status == newStatus) return null;
+
+    try {
+      await _requestService.updateRequestStatus(request.id, newStatus);
+      final updated = request.copyWith(status: newStatus, updatedAt: DateTime.now());
+      _requests = _requests.map((item) => item.id == request.id ? updated : item).toList();
       notifyListeners();
       return null;
     } catch (error) {
